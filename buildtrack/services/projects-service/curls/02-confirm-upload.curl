@@ -1,0 +1,10 @@
+curl --request POST \
+  --url 'https://5ns51ou29g.execute-api.us-east-1.amazonaws.com/v1/projects/734f8bfb-d989-4ded-b27f-9469e1b2dce5/documents/confirm' \
+  --header 'Authorization: Bearer YOUR_JWT_TOKEN' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "key": "project-documents/734f8bfb-d989-4ded-b27f-9469e1b2dce5/63c940dd-92c9-4380-b598-61ba4fc0455a-blueprint-v1.pdf",
+    "fileName": "blueprint-v1.pdf",
+    "contentType": "application/pdf",
+    "category": "blueprint"
+  }'

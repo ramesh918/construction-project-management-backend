@@ -1,0 +1,3 @@
+curl --request GET \
+  --url 'https://5ns51ou29g.execute-api.us-east-1.amazonaws.com/v1/projects/734f8bfb-d989-4ded-b27f-9469e1b2dce5/documents' \
+  --header 'Authorization: Bearer YOUR_JWT_TOKEN'

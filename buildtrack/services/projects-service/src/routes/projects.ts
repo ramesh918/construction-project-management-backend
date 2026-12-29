@@ -2,13 +2,13 @@ import { Hono } from 'hono';
 import {
   PutItemCommand,
   QueryCommand,
-  ScanCommand,
   UpdateItemCommand,
   TransactWriteItemsCommand,
 } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import { v4 as uuid } from 'uuid';
 import { dynamoClient, dynamoConfig, projectKey, costSummaryKey } from '../lib/dynamo';
+import { computeCostSummary } from '../lib/cost-summary';
 import { createProjectSchema, updateProjectSchema } from '../schemas/project.schema';
 import { ok, fail,withCors } from '../lib/response';
 import { AppError } from '../lib/errors';
@@ -49,7 +49,7 @@ projectsRoute.post('/', async c => {
   await dynamoClient.send(
     new PutItemCommand({
       TableName: dynamoConfig.tableName(),
-      Item: marshall({ ...projectKey(id), ...project }),
+      Item: marshall({ ...projectKey(id), ...project, GSI1PK: 'PROJECT', GSI1SK: now }),
     }),
   );
 
@@ -83,7 +83,9 @@ projectsRoute.get('/:id', async c => {
   }
 
   const project = unmarshall(profileItem) as Project;
-  const costSummary = costSummaryItem ? (unmarshall(costSummaryItem) as ProjectCostSummary) : undefined;
+  const costSummary = costSummaryItem
+    ? computeCostSummary(unmarshall(costSummaryItem) as ProjectCostSummary)
+    : undefined;
 
   return ok(c, { ...project, costSummary });
 });
@@ -97,16 +99,19 @@ projectsRoute.get('/', async c => {
     : undefined;
 
   const result = await dynamoClient.send(
-    new ScanCommand({
-      TableName: dynamoConfig.tableName(),
-      FilterExpression: statusFilter ? 'SK = :sk AND #status = :status' : 'SK = :sk',
-      ExpressionAttributeNames: statusFilter ? { '#status': 'status' } : undefined,
-      ExpressionAttributeValues: marshall(
-        statusFilter ? { ':sk': 'PROFILE', ':status': statusFilter } : { ':sk': 'PROFILE' },
-      ),
-      Limit: limit,
-      ExclusiveStartKey: exclusiveStartKey as never,
-    }),
+   new QueryCommand({
+  TableName: dynamoConfig.tableName(),
+  IndexName: 'GSI1',
+  KeyConditionExpression: 'GSI1PK = :pk',
+  FilterExpression: statusFilter ? '#status = :status' : undefined,
+  ExpressionAttributeNames: statusFilter ? { '#status': 'status' } : undefined,
+  ExpressionAttributeValues: marshall(
+    statusFilter ? { ':pk': 'PROJECT', ':status': statusFilter } : { ':pk': 'PROJECT' },
+  ),
+  Limit: limit,
+  ExclusiveStartKey: exclusiveStartKey as never,
+  ScanIndexForward: false, // newest first, since GSI1SK = createdAt
+})
   );
 
   const projects = (result.Items ?? []).map(item => unmarshall(item) as Project);

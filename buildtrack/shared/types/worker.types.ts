@@ -33,3 +33,11 @@ export interface MarkAttendanceInput {
   date: string;
   present: boolean;
 }
+
+export interface UpdateWorkerInput {
+  name?: string;
+  role?: WorkerRole;
+  phone?: string;
+  dailyWage?: number;
+  isActive?: boolean;
+}

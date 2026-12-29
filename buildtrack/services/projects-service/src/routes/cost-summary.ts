@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { GetItemCommand } from '@aws-sdk/client-dynamodb';
 import { marshall, unmarshall } from '@aws-sdk/util-dynamodb';
 import { dynamoClient, dynamoConfig, costSummaryKey } from '../lib/dynamo';
+import { computeCostSummary } from '../lib/cost-summary';
 import { ok, fail } from '../lib/response';
 import type { ProjectCostSummary } from '../../../../shared/types';
 
@@ -22,14 +23,6 @@ costSummaryRoute.get('/:id/cost-summary', async c => {
   }
 
   const stored = unmarshall(result.Item) as ProjectCostSummary;
-  const totalCost = stored.labourCost + stored.materialCost + stored.otherCost;
 
-  const summary: ProjectCostSummary = {
-    ...stored,
-    totalCost,
-    remaining: stored.budget - totalCost,
-    isOverBudget: totalCost > stored.budget,
-  };
-
-  return ok(c, summary);
+  return ok(c, computeCostSummary(stored));
 });

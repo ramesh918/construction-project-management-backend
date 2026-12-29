@@ -1,0 +1,9 @@
+curl --request POST \
+  --url 'https://5ns51ou29g.execute-api.us-east-1.amazonaws.com/v1/projects/PROJECT_ID/documents/upload-url' \
+  --header 'Authorization: Bearer YOUR_JWT_TOKEN' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "fileName": "blueprint-v1.pdf",
+    "contentType": "application/pdf",
+    "category": "blueprint"
+  }'
