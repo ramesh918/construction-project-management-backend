@@ -1,0 +1,4 @@
+curl --request PUT \
+  --url 'PASTE_THE_uploadUrl_FROM_STEP_1_RESPONSE_HERE' \
+  --header 'Content-Type: application/pdf' \
+  --data-binary '@/local/path/to/blueprint-v1.pdf'
